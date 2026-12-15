@@ -267,7 +267,17 @@ export async function POST(req: Request) {
       toolCallStreaming: true,
       tools,
       maxSteps: limits.maxSteps,
-      maxTokens: limits.maxOutputTokens,
+      /**
+       * 이 SDK 버전은 gpt-5 · gpt-6 계열을 몰라 maxTokens 를 max_tokens 로 보내고 400 이 난다.
+       * 그래서 max_completion_tokens 로 직접 넣는다(옛 모델도 받는다). 새 모델은 생각 깊이가
+       * none 이어야 도구와 temperature 를 받는다 (2026-12-15 실측).
+       */
+      providerOptions: {
+        openai: {
+          maxCompletionTokens: limits.maxOutputTokens,
+          ...(/^gpt-(5\.[4-9]|[6-9])/.test(limits.model) ? { reasoningEffort: 'none' } : {}),
+        },
+      },
       onFinish: ({ text, usage }) => {
         void Promise.all([
           ReaderHistory.create({

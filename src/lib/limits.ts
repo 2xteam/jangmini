@@ -47,7 +47,7 @@ const FALLBACK: Limits = {
   maxMessages: 21,
   maxOutputTokens: 800,
   maxSteps: 3,
-  model: 'gpt-4o-mini',
+  model: 'gpt-5.6-luna',
   sourceVersion: 1,
   welcomeEnabled: true,
 };

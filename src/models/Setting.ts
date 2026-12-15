@@ -44,7 +44,7 @@ export const SETTING_DEFAULTS: { _id: string; value: unknown; label: string }[] 
   { _id: 'chat.maxMessages', value: 21, label: '한 요청의 메시지 개수 상한 (약 10턴)' },
   { _id: 'chat.maxOutputTokens', value: 800, label: '답변 토큰 상한' },
   { _id: 'chat.maxSteps', value: 3, label: 'tool 연속 호출 상한' },
-  { _id: 'chat.model', value: 'gpt-4o-mini', label: '사용 모델' },
+  { _id: 'chat.model', value: 'gpt-5.6-luna', label: '사용 모델' },
   {
     _id: 'content.sourceVersion',
     value: 1,

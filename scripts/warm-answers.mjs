@@ -224,8 +224,10 @@ async function callOpenAI({ system, question, model }) {
         { role: 'system', content: system },
         { role: 'user', content: question },
       ],
-      max_tokens: 800,
+      max_completion_tokens: 800,
       temperature: 0.4,
+      /** 새 모델은 생각 깊이가 none 이어야 temperature 를 받는다. 옛 모델에는 넣지 않는다 */
+      ...(/^gpt-(5\.[4-9]|[6-9])/.test(model) ? { reasoning_effort: 'none' } : {}),
     }),
   });
   if (!res.ok) {
@@ -273,7 +275,7 @@ try {
   const settings = await db.collection('settings').findOne({ _id: 'content.sourceVersion' });
   const sourceVersion = Number(settings?.value ?? 1);
   const modelDoc = await db.collection('settings').findOne({ _id: 'chat.model' });
-  const model = String(modelDoc?.value ?? 'gpt-4o-mini');
+  const model = String(modelDoc?.value ?? 'gpt-5.6-luna');
 
   const facts = await buildFacts(db);
   console.log(`모델 ${model} · sourceVersion ${sourceVersion} · 사실 블록 ${facts.length}자\n`);
