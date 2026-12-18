@@ -65,6 +65,7 @@ async function api(path: string, init?: RequestInit) {
 function toText(spec: FieldSpec, v: unknown): string {
   if (v == null) return '';
   if (spec.type === 'list') return Array.isArray(v) ? v.join('\n') : String(v);
+  if (spec.type === 'month') return String(v).slice(0, 7);
   return String(v);
 }
 
@@ -282,7 +283,7 @@ function FieldRow({ slug, field, onSaved }: { slug: string; field: Field; onSave
   }, [field]);
 
   const dirty = text !== toText(field, current);
-  const typed = field.type === 'text' || field.type === 'longtext' || field.type === 'list' || field.type === 'number';
+  const typed = field.type === 'text' || field.type === 'longtext' || field.type === 'list' || field.type === 'number' || field.type === 'month';
 
   async function save(value: unknown) {
     setBusy(true);

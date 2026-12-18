@@ -1091,7 +1091,15 @@ try {
   let ins = 0;
   let upd = 0;
   for (const d of docs) {
+    /*
+      ⚠️ **손으로 고친 값(`overrides`)은 재수집이 절대 쓰지 않는다.** admin 과
+      잡브릿지(JobBridge)는 기간·구분까지 전부 `overrides.*` 에 쓴다. 원본에서
+      혹시 그 키가 따라와도 `$set` 에서 빼 둔다 — 넣으면 고친 값이 통째로
+      원본으로 되돌아간다. 잡브릿지가 만든 문서(`source.id: jobbridge:*`)는
+      이 적재 대상이 아니라 건드리지 않는다.
+    */
     const { slug, images, ...rest } = d;
+    delete rest.overrides;
 
     /*
       ⚠️ **빈 `images` 로 덮지 않는다.**

@@ -68,7 +68,10 @@ export async function getProjectList(opts: {
    * `합쳐짐` 은 대표 본문 안으로 들어간 원본이다. 목록에 함께 두면 같은
    * 내용이 두 번 나온다. 문서는 남기고 **목록에서만** 뺀다 — URL 로는 열린다.
    */
-  if (!opts.includeMerged) q.tier = { $ne: 'merged' };
+  /*
+    구분(tier)은 admin·잡브릿지가 overrides 로 바꿀 수 있다. 쿼리에서 원본
+    tier 로 거르면 고친 값이 무시되므로 **얹은 뒤에** 거른다.
+  */
   if (opts.featuredOnly) q.featured = true;
   /** 태그는 대소문자가 섞여 있다 (NEXT.JS · typescript · React-Native) */
   if (opts.tech) q.techStack = { $regex: `^${escapeRegex(opts.tech)}$`, $options: 'i' };
@@ -79,7 +82,9 @@ export async function getProjectList(opts: {
     .sort({ order: 1 })
     .limit(opts.limit ?? 100)
     .lean<(PortfolioDoc & { featured?: boolean })[]>();
-  return docs.map((d) => toSummary(merge(d)));
+  return docs
+    .map((d) => toSummary(merge(d)))
+    .filter((p) => opts.includeMerged || p.tier !== 'merged');
 }
 
 /**

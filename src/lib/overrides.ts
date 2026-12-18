@@ -20,7 +20,11 @@ import type { PortfolioDoc, PortfolioKind } from '@/models/Portfolio';
  * → my-obsidian-vault / 10-Projects/jangmini.md
  */
 
-export type FieldType = 'text' | 'longtext' | 'list' | 'number' | 'bool' | 'select';
+/**
+ * `month` 는 `YYYY-MM` 으로 받아 Date 로 보관한다 (시작은 그 달 1일, 끝은 그
+ * 달 말일, UTC). 끝을 빈 값으로 넣으면 `null` — **진행 중**이다.
+ */
+export type FieldType = 'text' | 'longtext' | 'list' | 'number' | 'bool' | 'select' | 'month';
 
 export type FieldSpec = {
   /** 문서 경로이자 override 키. 점 표기를 쓴다 (`period.label`) */
@@ -50,7 +54,29 @@ export const FIELDS: FieldSpec[] = [
   { key: 'company', label: '소속', type: 'text' },
   { key: 'role', label: '역할', type: 'text' },
   { key: 'teamSize', label: '팀 구성', type: 'text' },
+  {
+    key: 'period.start',
+    label: '시작 월',
+    type: 'month',
+    kinds: ['project'],
+    hint: 'YYYY-MM. 기간 표기를 따로 고치지 않았으면 표기도 이 값으로 만든다',
+  },
+  {
+    key: 'period.end',
+    label: '끝 월',
+    type: 'month',
+    kinds: ['project'],
+    hint: 'YYYY-MM. 비워 저장하면 진행 중',
+  },
   { key: 'period.label', label: '기간 표기', type: 'text', hint: '2026-09 ~ 처럼 화면에 그대로 나온다' },
+  {
+    key: 'tier',
+    label: '구분',
+    type: 'select',
+    kinds: ['project'],
+    options: ['flagship', 'personal', 'timeline', 'merged'],
+    hint: 'flagship 대표 · personal 개인 · timeline 연표 · merged 대표에 합쳐짐(목록에서 빠짐)',
+  },
   {
     key: 'contribution',
     label: '기여도',
@@ -112,9 +138,38 @@ export type WithOverrides = PortfolioDoc & {
 export function applyOverrides<T extends WithOverrides | null>(doc: T): T {
   if (!doc || !doc.overrides) return doc;
   const merged = { ...doc } as Record<string, unknown>;
+  /** 원본 객체를 건드리지 않도록 중첩 객체는 복사해서 쓴다 */
+  if (doc.period) merged.period = { ...doc.period };
   for (const [key, value] of Object.entries(doc.overrides)) {
     if (!FIELD_KEYS.has(key)) continue;
     writePath(merged, key, value);
   }
+  /*
+    시작·끝만 고치고 표기는 그대로 두면 화면에는 옛 기간이 나온다. 표기를
+    따로 고치지 않았을 때만 시작·끝에서 다시 만든다.
+  */
+  const o = doc.overrides;
+  if (('period.start' in o || 'period.end' in o) && !('period.label' in o)) {
+    const p = merged.period as { start?: unknown; end?: unknown; label?: unknown } | undefined;
+    const ym = (v: unknown) => (v ? new Date(v as string).toISOString().slice(0, 7) : null);
+    const a = ym(p?.start);
+    const b = ym(p?.end);
+    if (a && p) p.label = b ? `${a} ~ ${b}` : `${a} ~`;
+  }
   return merged as T;
+}
+
+/**
+ * `YYYY-MM` → Date. 시작은 그 달 1일, 끝은 그 달 말일 (UTC).
+ * 끝이 빈 값이면 null(진행 중). 형식이 틀리면 undefined.
+ */
+export function monthToDate(key: string, value: unknown): Date | null | undefined {
+  const t = value == null ? '' : String(value).trim();
+  if (!t) return key === 'period.end' ? null : undefined;
+  const m = /^(\d{4})-(\d{2})$/.exec(t);
+  if (!m) return undefined;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return undefined;
+  return key === 'period.end' ? new Date(Date.UTC(y, mo, 0)) : new Date(Date.UTC(y, mo - 1, 1));
 }

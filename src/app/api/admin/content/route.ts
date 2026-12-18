@@ -1,7 +1,7 @@
 import { connectDb } from '@/lib/db';
 import { Portfolio, PORTFOLIO_KINDS, type PortfolioKind } from '@/models/Portfolio';
 import { requireAdmin } from '@/lib/admin-auth';
-import { FIELDS, FIELD_KEYS, readPath, applyOverrides, type WithOverrides } from '@/lib/overrides';
+import { FIELDS, FIELD_KEYS, readPath, applyOverrides, monthToDate, type WithOverrides } from '@/lib/overrides';
 
 /**
  * 이력 문서를 손으로 고친다.
@@ -193,6 +193,14 @@ export async function PATCH(req: Request) {
       if (!Array.isArray(value)) return bad('목록이어야 합니다.');
       clean = value.map((v) => String(v).trim()).filter(Boolean);
       break;
+    case 'month': {
+      const d = monthToDate(key, value);
+      if (d === undefined) {
+        return bad(key === 'period.end' ? 'YYYY-MM 으로 넣거나, 진행 중이면 비워 주세요.' : 'YYYY-MM 으로 넣어 주세요.');
+      }
+      clean = d;
+      break;
+    }
     case 'select':
       if (!spec.options?.includes(String(value))) return bad('허용되지 않은 값입니다.');
       clean = String(value);
