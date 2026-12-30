@@ -24,6 +24,25 @@ const PUBLIC = { visibility: 'public' as const };
  */
 const merge = <T extends WithOverrides | null>(d: T) => applyOverrides(d);
 
+/**
+ * 화면에 보일 실제 역할. 예전의 「기여도 100%」 자리를 대신한다.
+ *
+ * DB 의 `role` 은 "차장 / 풀스택 개발 (…)" 처럼 직함이 섞이거나 비어 있어서
+ * 한 줄 표시로 쓸 수 없다. 사이트 주인이 확인한 글만 적는다 — 없는
+ * 프로젝트는 비워 두고 지어내지 않는다.
+ */
+const ROLE_LABELS: Record<string, string> = {
+  'ai-agent-admin': '1인 개발',
+  'ai-eijeonteuyong-gaebal-dogu-sarami-hwamyeoneuro': '1인 개발',
+  'jap-seobeo-igwan-windows-vm-du': '1인 개발',
+  'inquiry-ticket-admin': '1인 개발',
+  'logistics-wms-oms': '프론트엔드 3명 팀 리드, PDA 앱 단독 개발',
+  'legacy-modernization': '전환 주도, 메인 페이지 전환 PM',
+  'commerce-platform-modules': '공통 모듈·서비스 개발',
+};
+
+export const roleLabelOf = (slug: string): string | null => ROLE_LABELS[slug] ?? null;
+
 export type ProjectSummary = {
   slug: string;
   title: string;
@@ -31,7 +50,8 @@ export type ProjectSummary = {
   company: string | null;
   period: string | null;
   techStack: string[];
-  contribution: number | null;
+  /** 카드에 보일 실제 역할. 정해 둔 프로젝트만 있다 → ROLE_LABELS */
+  roleLabel: string | null;
   featured: boolean;
   imageCount: number;
   tier: 'flagship' | 'personal' | 'timeline' | 'merged';
@@ -44,7 +64,7 @@ const toSummary = (d: PortfolioDoc & { featured?: boolean }): ProjectSummary => 
   company: d.company ?? null,
   period: d.period?.label ?? null,
   techStack: d.techStack ?? [],
-  contribution: d.contribution ?? null,
+  roleLabel: roleLabelOf(d.slug),
   featured: Boolean(d.featured),
   imageCount: (d.source as { imageCount?: number })?.imageCount ?? 0,
   tier: d.tier ?? 'timeline',
@@ -52,7 +72,7 @@ const toSummary = (d: PortfolioDoc & { featured?: boolean }): ProjectSummary => 
 
 /** 목록에서 본문을 제외한다 */
 const LIST_FIELDS =
-  'slug title summary company role teamSize period techStack contribution featured tier category level order source.imageCount overrides';
+  'slug title summary company role teamSize period techStack featured tier category level order source.imageCount overrides';
 
 export async function getProjectList(opts: {
   featuredOnly?: boolean;
@@ -110,11 +130,14 @@ export async function getProjectsByTier(tech?: string) {
  * 그래서 대표 페이지는 여기서 원본을 가져와 이미지를 모으고, 원본 기록으로
  * 내려가는 링크도 함께 건다 — 합쳤다고 해서 12년치 기록을 덮어 버릴 이유는
  * 없다. 읽는 쪽이 더 파고들 수 있어야 한다.
+ *
+ * ⚠️ `select` 에서 `overrides` 를 빼면 merge 가 얹을 것이 없어 조용히 옛 값이
+ * 나온다 — 고친 제목(플랫폼·Profiler)이 묶음 화면에만 반영되지 않았다.
  */
 export async function getAbsorbed(slug: string) {
   await connectDb();
   const docs = await Portfolio.find({ ...PUBLIC, kind: 'project', mergedInto: slug })
-    .select('slug title period images summary')
+    .select('slug title period images summary overrides')
     .sort({ order: 1 })
     .lean<WithOverrides[]>();
   return docs.map(merge);

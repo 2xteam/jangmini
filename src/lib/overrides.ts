@@ -82,7 +82,7 @@ export const FIELDS: FieldSpec[] = [
     label: '기여도',
     type: 'number',
     kinds: ['project'],
-    hint: '0~1. 비우면 화면에 표시하지 않는다',
+    hint: '0~1. 기록용 — 공개 화면에는 표시하지 않는다',
   },
   { key: 'level', label: '숙련도', type: 'number', kinds: ['skill'], hint: '0~1' },
   { key: 'category', label: '분류', type: 'text', kinds: ['skill', 'activity'] },
@@ -143,6 +143,16 @@ export function applyOverrides<T extends WithOverrides | null>(doc: T): T {
   for (const [key, value] of Object.entries(doc.overrides)) {
     if (!FIELD_KEYS.has(key)) continue;
     writePath(merged, key, value);
+  }
+  /*
+    수집할 때 이미지 설명을 「<원래 제목> 이미지 N」 으로 만들어 저장한다.
+    제목을 고쳤으면 그 자동 설명도 새 제목으로 맞춘다. 직접 쓴 설명은 둔다.
+  */
+  if ('title' in doc.overrides && doc.images) {
+    merged.images = doc.images.map((img) => {
+      const n = /이미지 (\d+)$/.exec(img.alt ?? '')?.[1];
+      return n ? { ...img, alt: `${merged.title} 이미지 ${n}` } : img;
+    });
   }
   /*
     시작·끝만 고치고 표기는 그대로 두면 화면에는 옛 기간이 나온다. 표기를

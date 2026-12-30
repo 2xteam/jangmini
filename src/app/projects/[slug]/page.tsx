@@ -6,7 +6,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { DocShell } from '@/components/doc-shell';
 import { Badge } from '@/components/ui/badge';
-import { getAbsorbed, getProject, getProjectList } from '@/lib/portfolio';
+import { getAbsorbed, getProject, getProjectList, roleLabelOf } from '@/lib/portfolio';
 
 export const revalidate = 3600;
 
@@ -72,16 +72,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             {[
               ['기간', p.period?.label],
               ['소속', p.company],
-              ['역할', p.role],
+              /** 확인된 역할을 먼저, DB 의 자세한 역할이 있으면 다음 줄에 */
+              ['역할', [roleLabelOf(p.slug), p.role].filter(Boolean).join('\n')],
               ['팀 구성', p.teamSize],
-              ['기여도', p.contribution != null ? `${Math.round(p.contribution * 100)}%` : null],
             ].map(([label, value]) =>
               value ? (
                 <div key={label as string}>
                   <dt className="text-muted-foreground text-[11px] tracking-[0.08em] uppercase">
                     {label}
                   </dt>
-                  <dd className="mt-0.5">{value}</dd>
+                  <dd className="mt-0.5 whitespace-pre-line">{value}</dd>
                 </div>
               ) : null,
             )}

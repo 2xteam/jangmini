@@ -20,7 +20,7 @@ export type ProjectSummary = {
   company: string | null;
   period: string | null;
   techStack: string[];
-  contribution: number | null;
+  roleLabel: string | null;
   featured: boolean;
   tier?: 'flagship' | 'personal' | 'timeline' | 'merged';
 };
@@ -59,8 +59,7 @@ export function ProjectCard({ p }: { p: ProjectSummary }) {
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
             {p.period && <span>{p.period}</span>}
             {p.company && <span>· {p.company}</span>}
-            {/* 기여도는 있을 때만. 없는 값을 0 으로 보이게 하지 않는다 */}
-            {p.contribution != null && <span>· 기여도 {Math.round(p.contribution * 100)}%</span>}
+            {p.roleLabel && <span>· {p.roleLabel}</span>}
           </div>
           {p.featured && (
             <p className="text-brand mt-1.5 text-[10.5px] font-semibold tracking-[0.12em] uppercase">
