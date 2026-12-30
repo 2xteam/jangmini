@@ -26,18 +26,6 @@ export const metadata: Metadata = {
  */
 export const revalidate = 3600;
 
-/** 소개 바로 아래 「대표 성과」. 사이트 주인이 확정한 글이라 그대로 싣는다 */
-const KEY_RESULTS = [
-  '하루 약 10만 건을 실행하는 스케줄 약 560개를 Windows 서버 2대에서 Node로 옮겼습니다',
-  'AI 개발 도구 5종을 혼자 만들어 팀의 개발 방식을 바꿨고, 개발본부장을 포함한 개발자 23명이 모두 사용합니다',
-  '5천만 행 테이블의 주소 조회를 102초에서 0.05초로 줄였습니다',
-];
-
-/** 항목이 이보다 많은 회사만 접는다. 한두 개를 숨기려고 접지는 않는다 */
-const FOLD_OVER = 5;
-/** 접을 때 먼저 보여 줄 항목 수. 첫 항목은 대개 회사 소개 문장이다 */
-const FOLD_KEEP = 4;
-
 type Highlight = { name: string | null; period: string | null; text: string };
 
 /**
@@ -110,14 +98,16 @@ function EntryGroup({ label, items }: { label: string; items: Entry[] }) {
       <h3 className="mb-1.5 font-semibold">{label}</h3>
       <ul className="space-y-1">
         {items.map((e) => (
-          <li key={e.slug}>
+          <li key={e.slug} className="flex">
             {e.summary && (
-              <span className="text-muted-foreground mr-2 inline-block min-w-[9.5rem] tabular-nums">
+              <span className="text-muted-foreground mr-2 w-[9.5rem] shrink-0 tabular-nums">
                 {e.summary}
               </span>
             )}
-            <span>{e.title}</span>
-            {e.company && <span className="text-muted-foreground"> · {e.company}</span>}
+            <span>
+              {e.title}
+              {e.company && <span className="text-muted-foreground"> · {e.company}</span>}
+            </span>
           </li>
         ))}
       </ul>
@@ -146,11 +136,10 @@ function ResumeProjectCard({ p }: { p: ProjectSummary }) {
 }
 
 export default async function ResumePage() {
-  const [profile, experiences, featured, listed, skillGroups, education, certificates, activities] =
+  const [profile, experiences, listed, skillGroups, education, certificates, activities] =
     await Promise.all([
       getProfile(),
       getByKind('experience'),
-      getProjectList({ featuredOnly: true }),
       /** 목록에 실제로 보이는 건수. 합쳐진 원본은 빠진다 */
       getProjectList({ limit: 200 }),
       getSkillGroups(),
@@ -158,6 +147,12 @@ export default async function ResumePage() {
       getByKind('certificate'),
       getByKind('activity'),
     ]);
+
+  /*
+    `featuredOnly` 로 묻지 않는다 — 쿼리가 원본 `featured` 로 거르기 때문에
+    admin·잡브릿지에서 대표로 올린 프로젝트(overrides)가 빠진다. 얹은 뒤에 거른다.
+  */
+  const featured = listed.filter((p) => p.featured);
 
   /*
     소개는 **첫 소제목 앞까지**의 산문만 쓴다.
@@ -196,6 +191,9 @@ export default async function ResumePage() {
     return out;
   };
 
+  /** 소개 바로 아래에 보일 성과. 소개 본문의 `### 대표 성과` 가 원본이다 */
+  const keyResults = sectionItems('대표 성과');
+
   /** 지원 판단에 덜 쓰이는 것은 접어서 맨 아래에 둔다. 병역은 소개 본문의 `### 병역` 이 원본이다 */
   const extras: { label: string; items: Entry[] }[] = [
     { label: '교육 및 대외활동', items: activities },
@@ -232,12 +230,23 @@ export default async function ResumePage() {
             <p key={i}>{p}</p>
           ))}
         </div>
-        <h3 className="mt-8 font-semibold">대표 성과</h3>
-        <ul className="mt-2 max-w-[46rem] list-disc space-y-2 pl-4 text-[15px] leading-[1.7] font-medium">
-          {KEY_RESULTS.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
+        {keyResults.length > 0 && (
+          <>
+            <h3 className="mt-8 font-semibold">대표 성과</h3>
+            <ul className="mt-2 max-w-[46rem] list-disc space-y-2 pl-4 text-[15px] leading-[1.7]">
+              {keyResults.map((t) => {
+                /** 「이름: 내용」이면 이름만 굵게. 글은 그대로 둔다 */
+                const cut = t.indexOf(': ') + 1;
+                return (
+                  <li key={t}>
+                    {cut > 0 && <strong className="font-semibold">{t.slice(0, cut)}</strong>}
+                    {t.slice(cut)}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </DocSection>
 
       <DocSection no="02" title="경력">
@@ -246,23 +255,14 @@ export default async function ResumePage() {
             const items = (e.highlights ?? []).map(parseHighlight);
             /** 이름 붙은 항목이 하나도 없으면 문장 나열이다. 그때만 점을 찍는다 */
             const bullets = items.every((h) => !h.name);
-            const fold = items.length > FOLD_OVER;
-            const shown = fold ? items.slice(0, FOLD_KEEP) : items;
-            const rest = fold ? items.slice(FOLD_KEEP) : [];
-            const restNames = rest.flatMap((h) => (h.name ? [h.name] : []));
             return (
               <li key={e.slug} className="relative">
                 <span className="bg-primary absolute top-2 -left-[1.4rem] h-2 w-2 rounded-full" />
                 <div className="text-muted-foreground text-xs tabular-nums">{e.period?.label}</div>
                 <h3 className="mt-0.5 text-lg font-semibold">{e.title}</h3>
                 {items.length > 0 && (
-                  <div className="mt-2 space-y-4">
-                    <HighlightList items={shown} bullets={bullets} />
-                    {rest.length > 0 && (
-                      <Fold label={[`${rest.length}개 더 보기`, ...restNames].join(' · ')}>
-                        <HighlightList items={rest} bullets={bullets} />
-                      </Fold>
-                    )}
+                  <div className="mt-2">
+                    <HighlightList items={items} bullets={bullets} />
                   </div>
                 )}
               </li>
