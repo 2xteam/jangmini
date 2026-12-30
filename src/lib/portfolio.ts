@@ -193,35 +193,6 @@ export async function getTechFacets(): Promise<{ tech: string; count: number }[]
   return rows.map((r) => ({ tech: r._id, count: r.count }));
 }
 
-/**
- * 연도별 대표 태그. 45건 전부에 기간과 태그가 있어서 만들 수 있다.
- * "2012~2022 ASP.NET 풀스택 → 2023 프론트엔드 전환 → 2026 AI·Next.js" 라는
- * 14년 서사가 문장 없이 보인다.
- */
-export async function getStackTimeline(topN = 6) {
-  const projects = await getByKind('project');
-  const byYear = new Map<number, Map<string, number>>();
-  for (const d of projects) {
-    if (!d.period?.start) continue;
-    const year = new Date(d.period.start).getUTCFullYear();
-    if (!byYear.has(year)) byYear.set(year, new Map());
-    const bucket = byYear.get(year)!;
-    for (const t of d.techStack ?? []) bucket.set(t, (bucket.get(t) ?? 0) + 1);
-  }
-  return [...byYear.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([year, counts]) => ({
-      year,
-      projectCount: projects.filter(
-        (d) => d.period?.start && new Date(d.period.start).getUTCFullYear() === year,
-      ).length,
-      top: [...counts.entries()]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .slice(0, topN)
-        .map(([tech]) => tech),
-    }));
-}
-
 function escapeRegex(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
