@@ -35,9 +35,9 @@ const ROLE_LABELS: Record<string, string> = {
   'ai-agent-admin': '1인 개발',
   'ai-eijeonteuyong-gaebal-dogu-sarami-hwamyeoneuro': '1인 개발',
   'jap-seobeo-igwan-windows-vm-du': '1인 개발',
-  'inquiry-ticket-admin': '1인 개발',
+  'inquiry-ticket-admin': '새 상담 화면 주 개발, 분류 AI 단독',
   'logistics-wms-oms': '프론트엔드 3명 팀 리드, PDA 앱 단독 개발',
-  'legacy-modernization': '전환 주도, 메인 페이지 전환 PM',
+  'legacy-modernization': 'Qoo10 메인 페이지 전환 PM, 프론트엔드 개발',
   'commerce-platform-modules': '공통 모듈·서비스 개발',
 };
 

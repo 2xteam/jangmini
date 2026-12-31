@@ -125,7 +125,9 @@ function ResumeProjectCard({ p }: { p: ProjectSummary }) {
     >
       <h3 className="font-semibold group-hover:underline">{p.title}</h3>
       <p className="text-muted-foreground mt-1 text-xs tabular-nums">
-        {[p.roleLabel, p.period].filter(Boolean).join(' · ')}
+        {p.roleLabel}
+        {p.roleLabel && p.period && ' · '}
+        {p.period && <span className="inline-block">{p.period}</span>}
       </p>
       {summary && <p className="mt-2 text-sm leading-[1.7]">{summary}</p>}
       <span className="text-muted-foreground group-hover:text-foreground mt-auto pt-3 text-sm transition-colors">

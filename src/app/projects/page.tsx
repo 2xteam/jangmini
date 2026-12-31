@@ -99,7 +99,7 @@ export default async function ProjectsPage({
 
           {personal.length > 0 && (
             <Section title="개인 프로젝트" note="업무 밖에서 직접 만든 것들">
-              <div className="grid gap-3 [&:hover>a:not(:hover)]:opacity-50 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 [&:hover>a:not(:hover)]:opacity-50 sm:grid-cols-2">
                 {personal.map((p) => (
                   <ProjectCard key={p.slug} p={p} />
                 ))}
